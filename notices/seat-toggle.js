@@ -88,3 +88,52 @@
     return orig.apply(this,arguments);
   };
 })();
+
+/* 정산판 저장 고화질: html2canvas 대신 브라우저가 직접 그리는 방식(modern-screenshot)으로 화면 그대로 PNG 저장.
+   실패하면 원래 html2canvas로 저장. 모든 정산판 사이트 공통 */
+(function(){
+  var MS='https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/dist/index.js',loading=null;
+  function loadMS(){if(window.modernScreenshot)return Promise.resolve();if(loading)return loading;
+    loading=new Promise(function(res,rej){var s=document.createElement('script');s.src=MS;s.onload=res;s.onerror=rej;document.head.appendChild(s)});return loading;}
+  if(document.readyState==='complete')loadMS().catch(function(){});else window.addEventListener('load',function(){loadMS().catch(function(){})});
+  function pngify(c){
+    var tb=c.toBlob,td=c.toDataURL;
+    c.toBlob=function(cb){return tb.call(c,cb,'image/png')};
+    c.toDataURL=function(){return td.call(c,'image/png')};
+    window.__npHQ=Date.now();return c;
+  }
+  function wrap(){
+    var orig=window.html2canvas;if(!orig||orig.__hq)return;
+    var hq=function(el,opts){opts=opts||{};
+      var r=el.getBoundingClientRect(),area=Math.max(1,r.width*r.height);
+      var sc=Math.min(3,Math.sqrt(16000000/area));
+      var ign=opts.ignoreElements;
+      // 화면에서 한 줄인 글자는 저장할 때도 줄바꿈되지 않게 고정
+      var fixed=[];
+      try{Array.prototype.forEach.call(el.querySelectorAll('*'),function(n){
+        if(!n.firstChild||!(n.textContent||'').trim())return;
+        for(var c=n.firstChild;c;c=c.nextSibling){if(c.nodeType===1&&getComputedStyle(c).display!=='inline')return}
+        var rg=document.createRange();rg.selectNodeContents(n);var tops={},k=0;
+        Array.prototype.forEach.call(rg.getClientRects(),function(r){if(r.width>0){var t=Math.round(r.top);if(!tops[t]){tops[t]=1;k++}}});
+        if(k===1&&getComputedStyle(n).whiteSpace==='normal'){fixed.push(n);n.style.whiteSpace='nowrap'}
+      })}catch(e){}
+      var undo=function(x){fixed.forEach(function(n){n.style.whiteSpace=''});return x};
+      // 처음 그릴 때 사진이 아직 안 떠서 빈 이미지가 나오는 경우가 있어, 빈 이미지면 다시 그림
+      var blank=function(c){try{var x=c.getContext('2d'),w=c.width,h=c.height,seen={},k=0;
+        for(var i=1;i<40;i++){var d=x.getImageData(Math.floor(w*((i*7)%40)/40),Math.floor(h*i/40),1,1).data,key=d[0]>>4+'-'+(d[1]>>4)+'-'+(d[2]>>4);if(!seen[key]){seen[key]=1;k++}}
+        return k<4}catch(e){return false}};
+      var draw=function(n){return window.modernScreenshot.domToCanvas(el,{scale:sc,backgroundColor:opts.backgroundColor||null,
+          filter:function(n){return !(n.nodeType===1&&(n.id==='np'||n.id==='np-tabs'||n.tagName==='IFRAME'||(ign&&ign(n))))}})
+        .then(function(c){if(blank(c)&&n>0)return new Promise(function(r){setTimeout(r,300)}).then(function(){return draw(n-1)});if(blank(c))throw new Error('blank');return c})};
+      return loadMS().then(function(){return draw(3)}).then(function(c){undo();if(!c||!c.width)throw new Error('empty');return pngify(c)})
+        .catch(function(e){undo();console.warn('hq save fallback',e);return orig(el,opts).then(pngify)});
+    };hq.__hq=1;window.html2canvas=hq;
+  }
+  wrap();window.addEventListener('load',wrap);
+  // 파일 이름 .jpg → .png (고화질 저장 직후에만)
+  var fix=function(n){return (window.__npHQ&&Date.now()-window.__npHQ<20000&&/\.jpe?g$/i.test(n||''))?n.replace(/\.jpe?g$/i,'.png'):n};
+  var dl=Object.getOwnPropertyDescriptor(HTMLAnchorElement.prototype,'download');
+  if(dl&&dl.set){Object.defineProperty(HTMLAnchorElement.prototype,'download',{configurable:true,get:dl.get,set:function(v){dl.set.call(this,fix(v))}});}
+  var sa=Element.prototype.setAttribute;Element.prototype.setAttribute=function(k,v){if(k==='download'&&this.tagName==='A')v=fix(v);return sa.call(this,k,v)};
+  var OF=window.File;if(OF){window.File=function(b,n,o){if(window.__npHQ&&Date.now()-window.__npHQ<20000){n=fix(n);if(o&&/jpe?g/.test(o.type||''))o=Object.assign({},o,{type:'image/png'})}return new OF(b,n,o)};window.File.prototype=OF.prototype;}
+})();
