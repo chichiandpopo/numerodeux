@@ -1,4 +1,26 @@
 {
  "tagClass": "event-tag",
- "events": []
+ "events": [
+  {
+   "label": "쿠폰팩 증정",
+   "url": "https://x.com/mbz_numerodeux/status/2130860365844255136?s=20",
+   "src": "2130860365844255136",
+   "from": "12/15",
+   "to": "12/20"
+  },
+  {
+   "label": "크리스마스 카드",
+   "url": "https://x.com/mbz_numerodeux/status/2130860365844255136?s=20",
+   "src": "2130860365844255136",
+   "from": "12/22",
+   "to": "12/27"
+  },
+  {
+   "label": "입사 키트 증정",
+   "url": "https://x.com/mbz_numerodeux/status/2130860365844255136?s=20",
+   "src": "2130860365844255136",
+   "from": "12/29",
+   "to": "1/3"
+  }
+ ]
 }
