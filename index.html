@@ -804,6 +804,7 @@ function copyCast(sid){
   let text=`${SHOW_TITLE}\n${s.m}/${s.d} ${DOW[s.dow]} ${s.time}\n${ROLE_ATTRS.map(a=>ACTOR[s.cast[a]]||s.cast[a]).join(' ')}`;
   const tags=[...(ROLE_ATTRS.some(a=>s.first[a])?['첫공']:[]),...(s.last?['막공']:[]),...s.events.map(e=>e.label)];
   if(tags.length)text+='\n'+tags.join(', ');
+  {const row=document.querySelector(`.row[data-sid="${sid}"]`);const ex=row?[...row.querySelectorAll('.np-ev')].map(t=>t.textContent.trim()).filter(l=>l&&!text.split('\n').slice(3).join(', ').split(', ').includes(l)):[];if(ex.length)text+=(text.split('\n').length>3?', ':'\n')+[...new Set(ex)].join(', ');}
   copyText(text,document.querySelector(`.row[data-sid="${sid}"] .copy-btn`));
 }
 
