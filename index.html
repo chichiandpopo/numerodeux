@@ -335,7 +335,8 @@ const HOLIDAYS=['2026-12-25','2027-01-01'];
 
 /* 스케줄: 날짜 시간 배우이름  | 이벤트이름@링크, 이벤트이름2
    - 공연 없는 날은 자동으로 "공연 없음" 표시
-   - 배우별 첫 출연 회차에 "첫공" 자동 표시 */
+   - 배우별 첫 출연 회차에 "첫공" 자동 표시
+   - 배우 마지막 회차는 끝에 "| 막공" 을 붙이면 첫공처럼 표시 */
 const SCHEDULE_TEXT=`
 2026-12-08 20:00 김지온
 2026-12-09 20:00 손우현
@@ -406,9 +407,9 @@ const SCHEDULE_TEXT=`
 2027-01-28 20:00 김지온
 2027-01-29 20:00 정택운
 2027-01-30 15:00 손우현
-2027-01-30 19:00 김지온 | 김지온 막공
-2027-01-31 14:00 손우현 | 손우현 막공
-2027-01-31 18:00 정택운 | 정택운 막공
+2027-01-30 19:00 김지온 | 막공
+2027-01-31 14:00 손우현 | 막공
+2027-01-31 18:00 정택운 | 막공
 `;
 
 /* 좌석 배치 (LG아트센터 서울 U+ 스테이지 · 두 번째 아이 SEAT PLAN 기준) */
@@ -448,9 +449,9 @@ const SHOWS=SCHEDULE_TEXT.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWit
   const bar=l.indexOf('|');
   const main=bar>-1?l.slice(0,bar):l, ev=bar>-1?l.slice(bar+1):'';
   const tk=main.trim().split(/\s+/);
-  const s={date:tk[0],time:tk[1],cast:{},events:[],first:{}};
+  const s={date:tk[0],time:tk[1],cast:{},events:[],first:{},last:false};
   ROLES.forEach((r,i)=>{s.cast[r.attr]=NAME2KEY[tk[2+i]]||tk[2+i];});
-  s.events=ev.split(',').map(x=>x.trim()).filter(Boolean).map(x=>{
+  s.events=ev.split(',').map(x=>x.trim()).filter(Boolean).filter(x=>x==='막공'?(s.last=true,false):true).map(x=>{
     const at=x.indexOf('@');return at>-1?{label:x.slice(0,at).trim(),url:x.slice(at+1).trim()}:{label:x,url:''};
   });
   const [y,m,d]=s.date.split('-').map(Number);
@@ -523,7 +524,7 @@ function renderTable(){
         `<div class="cell date ${dc}">${s.m}월 ${s.d}일${ev}</div>`+
         `<div class="cell day ${dc}">${DOW[s.dow]}</div>`+
         `<div class="cell time">${s.time}</div>`+
-        ROLE_ATTRS.map(a=>{const k=s.cast[a];return `<div class="cell"><span class="role-pill badge-${k}">${ACTOR[k]||k}</span>${s.first[a]?'<span class="fb">첫공</span>':''}</div>`;}).join('')+
+        ROLE_ATTRS.map(a=>{const k=s.cast[a];return `<div class="cell"><span class="role-pill badge-${k}">${ACTOR[k]||k}</span>${s.first[a]?'<span class="fb">첫공</span>':''}${s.last?'<span class="fb">막공</span>':''}</div>`;}).join('')+
         `<div class="cell seat-cell"><div class="seat-input-row"><input class="seat-input" inputmode="text" enterkeyhint="done" autocomplete="off" autocapitalize="characters" id="inp-${s.sid}" placeholder="E-9"><button onclick="confirmSeat('${s.sid}')" class="seat-ok-btn">✓</button></div><div class="seat-tags" id="tags-${s.sid}"></div></div>`+
         `<div class="cell copy-cell"><button class="copy-btn" onclick="copyCast('${s.sid}')" title="복사">👓</button></div>`+
         `</div>`;
@@ -801,7 +802,7 @@ function copyText(text,btn){
 function copyCast(sid){
   const s=SHOW_BY_SID[sid];if(!s)return;
   let text=`${SHOW_TITLE}\n${s.m}/${s.d} ${DOW[s.dow]} ${s.time}\n${ROLE_ATTRS.map(a=>ACTOR[s.cast[a]]||s.cast[a]).join(' ')}`;
-  const tags=[...(ROLE_ATTRS.some(a=>s.first[a])?['첫공']:[]),...s.events.map(e=>e.label)];
+  const tags=[...(ROLE_ATTRS.some(a=>s.first[a])?['첫공']:[]),...(s.last?['막공']:[]),...s.events.map(e=>e.label)];
   if(tags.length)text+='\n'+tags.join(', ');
   copyText(text,document.querySelector(`.row[data-sid="${sid}"] .copy-btn`));
 }
