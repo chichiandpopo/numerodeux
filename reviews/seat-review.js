@@ -14,7 +14,15 @@
 
   var css=document.createElement('style');
   css.textContent=
-  '.seat.has-rv{position:relative}.seat.has-rv::after{content:"";position:absolute;right:-1px;top:-1px;width:4px;height:4px;border-radius:50%;background:#e0453a;box-shadow:0 0 0 1px #fff}'+
+  'body .seat.srv{background:#ececec!important;border-color:#e2e2e2!important;color:#555!important}'+
+  'body .seat.srv.hold{background:#f6f6f6!important;color:#bbb!important;border:1px dashed #ccc!important}'+
+  'body .seat.srv[data-rv="1"]{background:#f52a14!important;border-color:#d81f0b!important;color:#fff!important}'+
+  'body .seat.srv[data-rv="2"]{background:#ff9a1f!important;border-color:#e8850c!important;color:#3a2000!important}'+
+  'body .seat.srv[data-rv="3"]{background:#ffe345!important;border-color:#e9cb22!important;color:#3a3000!important}'+
+  'body .seat.srv[data-rv="4"]{background:#8ed67a!important;border-color:#73c25d!important;color:#123a08!important}'+
+  'body .seat.srv[data-rv="5"]{background:#00b26b!important;border-color:#009a5c!important;color:#fff!important}'+
+  'body .seat.srv[data-rv="0"]{position:relative}body .seat.srv[data-rv="0"]::after{content:"";position:absolute;right:-1px;top:-1px;width:4px;height:4px;border-radius:50%;background:#555}'+
+  '.srv-legend{display:flex;justify-content:center;align-items:center;gap:6px;margin:4px 0 10px;font-size:15px}.srv-legend i{display:inline-block;width:18px;height:18px;border-radius:4px}'+
   '#'+'srvOv{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}'+
   '#srvOv .sv{width:100%;max-width:480px;max-height:86vh;overflow:auto;background:var(--srv-bg,#f7e6b5);color:var(--srv-ink,#1d1712);border-radius:16px 16px 0 0;padding:16px 16px 22px;box-shadow:0 -8px 30px rgba(0,0,0,.35);font-size:13px}'+
   '@media(min-width:520px){#srvOv{align-items:center}#srvOv .sv{border-radius:16px}}'+
@@ -35,9 +43,10 @@
   document.head.appendChild(css);
 
   function loadAll(){
-    return fetch(API+'?select=seat&show=eq.'+encodeURIComponent(C.show),{headers:H}).then(function(r){return r.ok?r.json():[];}).then(function(rows){
-      var has={};rows.forEach(function(r){has[r.seat]=1;});
-      document.querySelectorAll(C.grid+' .seat').forEach(function(el){var k=el.id.replace(/^S-/,'');el.classList.toggle('has-rv',!!has[k]);});
+    return fetch(API+'?select=seat,rating&show=eq.'+encodeURIComponent(C.show),{headers:H}).then(function(r){return r.ok?r.json():[];}).then(function(rows){
+      var sum={},n={},has={};rows.forEach(function(r){has[r.seat]=1;if(r.rating){sum[r.seat]=(sum[r.seat]||0)+r.rating;n[r.seat]=(n[r.seat]||0)+1;}});
+      document.querySelectorAll(C.grid+' .seat').forEach(function(el){var k=el.id.replace(/^S-/,'');el.classList.add('srv');
+        if(has[k])el.dataset.rv=n[k]?Math.min(5,Math.max(1,Math.round(sum[k]/n[k]))):0;else delete el.dataset.rv;});
     }).catch(function(){});
   }
   function loadSeat(k){
@@ -83,7 +92,7 @@
       fetch(API,{method:'POST',headers:Object.assign({'Prefer':'return=minimal'},H),body:JSON.stringify({show:C.show,seat:k,rating:rating||null,tags:tags,body:body||null,client_id:cid()})})
         .then(function(r){if(r.ok)return;return r.text().then(function(t){throw t;});})
         .then(function(){msg.textContent='등록됐어요! 고마워요 🙏';ta.value='';cnt.textContent='0/100';rating=0;tags=[];st.forEach(function(x){x.classList.remove('on');});ov.querySelectorAll('.tg button').forEach(function(x){x.classList.remove('on');});
-          var el=document.getElementById('S-'+k);if(el)el.classList.add('has-rv');return loadSeat(k).then(function(l){render(k,l);});})
+          loadAll();return loadSeat(k).then(function(l){render(k,l);});})
         .catch(function(t){msg.textContent=/too fast/.test(String(t))?'1분 뒤에 다시 남길 수 있어요':'등록에 실패했어요. 잠시 후 다시 시도해주세요';})
         .then(function(){sub.disabled=false;});
     };
@@ -94,6 +103,7 @@
     if(!el||el.classList.contains('hold'))return;
     open(el.id.replace(/^S-/,''));
   });
+  var lg=document.querySelector(C.legend||'.srv-hint');if(lg)lg.insertAdjacentHTML('beforebegin','<div class="srv-legend">👎<i style="background:#f52a14"></i><i style="background:#ff9a1f"></i><i style="background:#ffe345"></i><i style="background:#8ed67a"></i><i style="background:#00b26b"></i>👍</div>');
   var tries=0;(function wait(){if(document.querySelector(C.grid+' .seat'))loadAll();else if(tries++<40)setTimeout(wait,250);})();
   window.SEAT_REVIEW.refresh=loadAll;
 })();
