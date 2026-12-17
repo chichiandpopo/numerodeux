@@ -217,7 +217,7 @@ body.seatview .footer,body.seatview .np-seat-sw,body.seatview .bd-credit,body.se
 body.seatview #captureArea{margin-top:4px;}
 body.seatview .cat-legend,body.seatview .bd-sel,body.seatview #countingSection,body.seatview .bd-stats,body.seatview .bd-total,body.seatview #seatLegend,body.seatview .period{display:none!important;}
 body.seatview .seat:not(.hold){background:transparent!important;border:1px solid rgba(29,23,18,.28)!important;color:rgba(29,23,18,.55)!important;}
-body.seatview .srv-hint{display:block!important;font-size:12px!important;margin-top:10px!important;}
+body.seatview .srv-hint{display:block!important;font-size:12px!important;margin-top:12px!important;line-height:1.7;}
 .sv-top{display:none;}
 body.seatview .sv-top{display:flex;justify-content:space-between;align-items:center;max-width:720px;margin:0 auto 6px;padding:0 4px;}
 .sv-top a{font-size:12px;font-weight:700;color:#1d1712;text-decoration:none;padding:5px 12px;border:1px solid rgba(29,23,18,.35);border-radius:20px;background:rgba(255,246,214,.6);}
@@ -274,7 +274,7 @@ body.seatview .sv-top{display:flex;justify-content:space-between;align-items:cen
       <span class="seat-legend-item"><span class="seat-legend-dot" style="background:#d2cec8;border:1px dashed #a39d94;"></span>판매보류석</span>
     </div>
     <div class="seat-legend" id="seatLegend"></div>
-    <div class="srv-hint" style="display:none;text-align:center;font-size:11px;color:#5a524c;margin-top:6px;">💬 좌석을 누르면 익명 시야 후기를 보고 남길 수 있어요 · 색은 평균 시야 별점 · 빈 칸은 후기 없음</div>
+    <div class="srv-hint" style="display:none;text-align:center;font-size:11px;color:#5a524c;margin-top:6px;"><div style="font-weight:700;color:#1d1712;margin-bottom:4px">💬 좌석을 누르면 익명 시야 후기를 보고 남길 수 있어요</div><div>🎨 색은 평균 시야 별점</div><div><span style="display:inline-block;width:11px;height:11px;border:1px solid rgba(29,23,18,.4);border-radius:2px;vertical-align:-1px;margin-right:4px"></span>빈 칸은 후기 없음</div></div>
   </div>
   <div class="bd-stats" id="catStats"></div>
   <div class="bd-total"><span class="lb">TOTAL</span><span class="n"><span id="cnt-total">0</span><span class="of" id="tot-total">/0</span></span></div>
