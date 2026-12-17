@@ -210,8 +210,22 @@ a.event-tag:hover{text-decoration:underline;}
 <script>/* 정산판 저장: 화면을 축소하면 얇은 선이 0px이 되어 이미지 저장이 실패하던 문제 방지 */
 (function(){var P=window.CanvasRenderingContext2D&&CanvasRenderingContext2D.prototype;if(!P||P.__safePattern)return;var o=P.createPattern;
 P.createPattern=function(img,rep){if(img&&('width' in img)&&(!img.width||!img.height)){var c=document.createElement('canvas');c.width=c.height=1;return o.call(this,c,rep);}return o.call(this,img,rep);};P.__safePattern=1;})();</script>
+<style>
+body.seatview .ticket-row,body.seatview .info-row,body.seatview #np-tabs,body.seatview #np,body.seatview .section-title,body.seatview .pin-bar,
+body.seatview .filter-section,body.seatview .count-info,body.seatview .input-help,body.seatview .table-wrap,body.seatview .bottom-btns,
+body.seatview .np-seat-sw,body.seatview .bd-credit,body.seatview .bd-en,body.seatview .bd-kr,body.seatview .bd-meta,body.seatview .bd-foot,body.seatview .bd-sec,body.seatview .hero{display:none!important;}
+body.seatview #captureArea{margin-top:4px;}
+body.seatview .cat-legend,body.seatview .bd-sel,body.seatview #countingSection,body.seatview .bd-stats,body.seatview .bd-total,body.seatview #seatLegend,body.seatview .period{display:none!important;}
+body.seatview .seat:not(.hold){background:transparent!important;border:1px solid rgba(29,23,18,.28)!important;color:rgba(29,23,18,.55)!important;}
+body.seatview .srv-hint{display:block!important;font-size:12px!important;margin-top:10px!important;}
+.sv-top{display:none;}
+body.seatview .sv-top{display:flex;justify-content:space-between;align-items:center;max-width:720px;margin:0 auto 6px;padding:0 4px;}
+.sv-top a{font-size:12px;font-weight:700;color:#1d1712;text-decoration:none;padding:5px 12px;border:1px solid rgba(29,23,18,.35);border-radius:20px;background:rgba(255,246,214,.6);}
+.sv-top b{font-size:14px;color:#1d1712;}
+</style>
 </head>
 <body>
+<script>if(new URLSearchParams(location.search).get('view')==='seat')document.body.classList.add('seatview');</script>
 
 <div class="hero">
   <div class="presents">PLAY</div>
@@ -891,23 +905,12 @@ applyFilter();
 <script src="notices/archive.js" defer></script>
 <script src="notices/events.js" defer></script>
 <script src="notices/seat-toggle.js" defer></script>
-<style>
-body.seatview .ticket-row,body.seatview .info-row,body.seatview #np-tabs,body.seatview #np,body.seatview .section-title,body.seatview .pin-bar,
-body.seatview .filter-section,body.seatview .count-info,body.seatview .input-help,body.seatview .table-wrap,body.seatview .bottom-btns,
-body.seatview .np-seat-sw,body.seatview .bd-credit,body.seatview .bd-en,body.seatview .bd-kr,body.seatview .bd-meta,body.seatview .bd-foot,body.seatview .bd-sec,body.seatview .hero{display:none!important;}
-body.seatview #captureArea{margin-top:4px;}
-body.seatview .cat-legend,body.seatview .bd-sel,body.seatview #countingSection,body.seatview .bd-stats,body.seatview .bd-total,body.seatview #seatLegend,body.seatview .period{display:none!important;}
-body.seatview .srv-hint{display:block!important;font-size:12px!important;margin-top:10px!important;}
-.sv-top{display:none;}
-body.seatview .sv-top{display:flex;justify-content:space-between;align-items:center;max-width:720px;margin:0 auto 6px;padding:0 4px;}
-.sv-top a{font-size:12px;font-weight:700;color:#1d1712;text-decoration:none;padding:5px 12px;border:1px solid rgba(29,23,18,.35);border-radius:20px;background:rgba(255,246,214,.6);}
-.sv-top b{font-size:14px;color:#1d1712;}
-</style>
+
 <script>
 if(new URLSearchParams(location.search).get('view')==='seat'){document.body.classList.add('seatview');document.title='두 번째 아이 좌석 시야 후기';
   document.body.insertAdjacentHTML('afterbegin','<div class="sv-top"><a href="./">← 정산판으로</a><b>💺 좌석 시야 후기</b><span style="width:80px"></span></div>');}
 window.SEAT_REVIEW={legend:'#mapScroll',enabled:document.body.classList.contains('seatview'),url:'https://ipsdgagoedsvqgshdlpy.supabase.co',key:'sb_publishable_lZj4eAopO6uy7otm-EBnvA_E3zs8WxS',show:'second-child',grid:'#mapGrid',label:k=>seatDisplay(k)};
 </script>
-<script src="reviews/seat-review.js?v=20261217c"></script>
+<script src="reviews/seat-review.js?v=20261217d"></script>
 </body>
 </html>
