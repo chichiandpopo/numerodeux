@@ -72,7 +72,7 @@
     var old=document.getElementById('srvOv');if(old)old.remove();
     var ov=document.createElement('div');ov.id='srvOv';
     ov.innerHTML='<div class="sv" role="dialog" aria-label="좌석 후기"><div class="hd"><b>'+esc(label(k))+' 시야 후기</b><button class="x" aria-label="닫기">✕</button></div><div class="body"></div>'+
-      '<form><div class="fl">후기 남기기 (익명)</div><div class="stars">'+[1,2,3,4,5].map(function(i){return '<button type="button" data-v="'+i+'">★</button>';}).join('')+'</div>'+
+      '<form><div class="fl">후기 남기기 (익명) · 별점 필수</div><div class="stars">'+[1,2,3,4,5].map(function(i){return '<button type="button" data-v="'+i+'">★</button>';}).join('')+'</div>'+
       '<div class="tg">'+TAGS.map(function(t){return '<button type="button">'+esc(t)+'</button>';}).join('')+'</div>'+
       '<textarea maxlength="100" placeholder="시야·단차·가림 등 짧게 (100자)"></textarea><div class="cnt">0/100</div>'+
       '<button class="sub" type="submit">등록</button><div class="msg"></div><div class="note">익명으로 등록돼요 · 1분에 한 번 작성 가능</div></form></div>';
@@ -87,7 +87,7 @@
     ta.oninput=function(){cnt.textContent=ta.value.length+'/100';};
     ov.querySelector('form').onsubmit=function(e){
       e.preventDefault();var body=ta.value.trim();
-      if(!rating&&!tags.length&&!body){msg.textContent='별점·태그·내용 중 하나는 입력해주세요';return;}
+      if(!rating){msg.textContent='시야 별점(★)을 선택해주세요';return;}
       sub.disabled=true;msg.textContent='등록 중…';
       fetch(API,{method:'POST',headers:Object.assign({'Prefer':'return=minimal'},H),body:JSON.stringify({show:C.show,seat:k,rating:rating||null,tags:tags,body:body||null,client_id:cid()})})
         .then(function(r){if(r.ok)return;return r.text().then(function(t){throw t;});})
