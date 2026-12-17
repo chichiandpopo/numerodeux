@@ -1,0 +1,99 @@
+/* 좌석 시야 후기 (익명) — Supabase REST
+   설정: window.SEAT_REVIEW={url,key,show,grid:'#mapGrid',label:key=>표시이름}
+   좌석 요소: grid 안의 .seat (id="S-<key>") */
+(function(){
+  var C=window.SEAT_REVIEW; if(!C||C.enabled===false) return;
+  var TAGS=C.tags||['무대 잘 보임','단차 좋음','가림 있음','배우 가까움','측면 시야'];
+  var H={'apikey':C.key,'Content-Type':'application/json'};
+  var API=C.url.replace(/\/$/,'')+'/rest/v1/reviews';
+  var cache={}; // seat -> [reviews]
+  function cid(){try{var v=localStorage.getItem('srv_cid');if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('srv_cid',v);}return v;}catch(e){return 'x'+Math.random();}}
+  function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function label(k){return C.label?C.label(k):k;}
+  function ago(t){var d=(Date.now()-new Date(t))/1000;if(d<3600)return Math.max(1,Math.round(d/60))+'분 전';if(d<86400)return Math.round(d/3600)+'시간 전';if(d<86400*30)return Math.round(d/86400)+'일 전';var x=new Date(t);return (x.getMonth()+1)+'/'+x.getDate();}
+
+  var css=document.createElement('style');
+  css.textContent=
+  '.seat.has-rv{position:relative}.seat.has-rv::after{content:"";position:absolute;right:-1px;top:-1px;width:4px;height:4px;border-radius:50%;background:#e0453a;box-shadow:0 0 0 1px #fff}'+
+  '#'+'srvOv{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}'+
+  '#srvOv .sv{width:100%;max-width:480px;max-height:86vh;overflow:auto;background:var(--srv-bg,#f7e6b5);color:var(--srv-ink,#1d1712);border-radius:16px 16px 0 0;padding:16px 16px 22px;box-shadow:0 -8px 30px rgba(0,0,0,.35);font-size:13px}'+
+  '@media(min-width:520px){#srvOv{align-items:center}#srvOv .sv{border-radius:16px}}'+
+  '#srvOv .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}#srvOv .hd b{font-size:16px}'+
+  '#srvOv .x{border:none;background:none;font-size:20px;color:inherit;cursor:pointer;padding:0 4px}'+
+  '#srvOv .sum{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 10px}#srvOv .avg{font-weight:800;font-size:15px}'+
+  '#srvOv .chip{display:inline-block;padding:3px 8px;border-radius:999px;border:1px solid currentColor;font-size:11px;opacity:.85;margin:0 2px 2px 0}'+
+  '#srvOv .list{border-top:1px solid rgba(0,0,0,.15);margin-top:6px}#srvOv .it{padding:9px 0;border-bottom:1px solid rgba(0,0,0,.1)}'+
+  '#srvOv .it .m{font-size:11px;opacity:.7;margin-bottom:3px}#srvOv .it .b{white-space:pre-wrap;word-break:break-all;line-height:1.45}'+
+  '#srvOv .empty{padding:12px 0;opacity:.7;text-align:center}'+
+  '#srvOv form{margin-top:12px;padding-top:12px;border-top:2px solid rgba(0,0,0,.15)}#srvOv .fl{font-weight:700;margin-bottom:6px}'+
+  '#srvOv .stars button{border:none;background:none;font-size:24px;cursor:pointer;padding:0 2px;color:#c9bfa6}#srvOv .stars button.on{color:var(--srv-star,#e0a400)}'+
+  '#srvOv .tg{margin:6px 0}#srvOv .tg button{padding:5px 10px;margin:0 4px 5px 0;border-radius:999px;border:1px solid rgba(0,0,0,.35);background:transparent;color:inherit;font-size:12px;cursor:pointer}'+
+  '#srvOv .tg button.on{background:var(--srv-ink,#1d1712);color:var(--srv-bg,#f7e6b5);border-color:transparent}'+
+  '#srvOv textarea{width:100%;box-sizing:border-box;height:64px;padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,.3);background:rgba(255,255,255,.7);color:inherit;font:inherit;font-size:16px;resize:none}'+
+  '#srvOv .cnt{text-align:right;font-size:11px;opacity:.6}#srvOv .sub{width:100%;margin-top:6px;padding:10px;border:none;border-radius:10px;background:var(--srv-ink,#1d1712);color:var(--srv-accent,#f2c230);font-weight:800;font-size:14px;cursor:pointer}'+
+  '#srvOv .sub:disabled{opacity:.5}#srvOv .msg{font-size:12px;margin-top:6px;text-align:center}#srvOv .note{font-size:10.5px;opacity:.6;margin-top:6px;text-align:center}';
+  document.head.appendChild(css);
+
+  function loadAll(){
+    return fetch(API+'?select=seat&show=eq.'+encodeURIComponent(C.show),{headers:H}).then(function(r){return r.ok?r.json():[];}).then(function(rows){
+      var has={};rows.forEach(function(r){has[r.seat]=1;});
+      document.querySelectorAll(C.grid+' .seat').forEach(function(el){var k=el.id.replace(/^S-/,'');el.classList.toggle('has-rv',!!has[k]);});
+    }).catch(function(){});
+  }
+  function loadSeat(k){
+    return fetch(API+'?select=rating,tags,body,created_at&show=eq.'+encodeURIComponent(C.show)+'&seat=eq.'+encodeURIComponent(k)+'&order=created_at.desc&limit=100',{headers:H})
+      .then(function(r){if(!r.ok)throw 0;return r.json();});
+  }
+  function render(k,list){
+    var ov=document.getElementById('srvOv');if(!ov)return;var body=ov.querySelector('.body');
+    if(list===null){body.innerHTML='<div class="empty">불러오는 중…</div>';return;}
+    if(list===false){body.innerHTML='<div class="empty">후기를 불러오지 못했어요. 잠시 후 다시 시도해주세요.</div>';return;}
+    var h='';
+    if(list.length){
+      var rs=list.filter(function(x){return x.rating;}),avg=rs.length?(rs.reduce(function(a,x){return a+x.rating;},0)/rs.length):0;
+      var tc={};list.forEach(function(x){(x.tags||[]).forEach(function(t){tc[t]=(tc[t]||0)+1;});});
+      h+='<div class="sum">'+(rs.length?'<span class="avg">★ '+avg.toFixed(1)+'</span>':'')+'<span>후기 '+list.length+'개</span></div>';
+      var tk=Object.keys(tc).sort(function(a,b){return tc[b]-tc[a];});
+      if(tk.length)h+='<div>'+tk.map(function(t){return '<span class="chip">'+esc(t)+' '+tc[t]+'</span>';}).join('')+'</div>';
+      h+='<div class="list">'+list.map(function(x){return '<div class="it"><div class="m">'+(x.rating?'★'.repeat(x.rating)+' · ':'')+ago(x.created_at)+((x.tags||[]).length?' · '+x.tags.map(esc).join(', '):'')+'</div>'+(x.body?'<div class="b">'+esc(x.body)+'</div>':'')+'</div>';}).join('')+'</div>';
+    }else h+='<div class="empty">아직 후기가 없어요. 첫 후기를 남겨주세요!</div>';
+    body.innerHTML=h;
+  }
+  function open(k){
+    var old=document.getElementById('srvOv');if(old)old.remove();
+    var ov=document.createElement('div');ov.id='srvOv';
+    ov.innerHTML='<div class="sv" role="dialog" aria-label="좌석 후기"><div class="hd"><b>'+esc(label(k))+' 시야 후기</b><button class="x" aria-label="닫기">✕</button></div><div class="body"></div>'+
+      '<form><div class="fl">후기 남기기 (익명)</div><div class="stars">'+[1,2,3,4,5].map(function(i){return '<button type="button" data-v="'+i+'">★</button>';}).join('')+'</div>'+
+      '<div class="tg">'+TAGS.map(function(t){return '<button type="button">'+esc(t)+'</button>';}).join('')+'</div>'+
+      '<textarea maxlength="100" placeholder="시야·단차·가림 등 짧게 (100자)"></textarea><div class="cnt">0/100</div>'+
+      '<button class="sub" type="submit">등록</button><div class="msg"></div><div class="note">익명으로 등록돼요 · 1분에 한 번 작성 가능</div></form></div>';
+    document.body.appendChild(ov);
+    var rating=0,tags=[];
+    ov.onclick=function(e){if(e.target===ov)ov.remove();};
+    ov.querySelector('.x').onclick=function(){ov.remove();};
+    var st=ov.querySelectorAll('.stars button');
+    st.forEach(function(b){b.onclick=function(){rating=+b.dataset.v;st.forEach(function(x){x.classList.toggle('on',+x.dataset.v<=rating);});};});
+    ov.querySelectorAll('.tg button').forEach(function(b){b.onclick=function(){var t=b.textContent;var i=tags.indexOf(t);if(i>-1)tags.splice(i,1);else tags.push(t);b.classList.toggle('on',i<0);};});
+    var ta=ov.querySelector('textarea'),cnt=ov.querySelector('.cnt'),msg=ov.querySelector('.msg'),sub=ov.querySelector('.sub');
+    ta.oninput=function(){cnt.textContent=ta.value.length+'/100';};
+    ov.querySelector('form').onsubmit=function(e){
+      e.preventDefault();var body=ta.value.trim();
+      if(!rating&&!tags.length&&!body){msg.textContent='별점·태그·내용 중 하나는 입력해주세요';return;}
+      sub.disabled=true;msg.textContent='등록 중…';
+      fetch(API,{method:'POST',headers:Object.assign({'Prefer':'return=minimal'},H),body:JSON.stringify({show:C.show,seat:k,rating:rating||null,tags:tags,body:body||null,client_id:cid()})})
+        .then(function(r){if(r.ok)return;return r.text().then(function(t){throw t;});})
+        .then(function(){msg.textContent='등록됐어요! 고마워요 🙏';ta.value='';cnt.textContent='0/100';rating=0;tags=[];st.forEach(function(x){x.classList.remove('on');});ov.querySelectorAll('.tg button').forEach(function(x){x.classList.remove('on');});
+          var el=document.getElementById('S-'+k);if(el)el.classList.add('has-rv');return loadSeat(k).then(function(l){render(k,l);});})
+        .catch(function(t){msg.textContent=/too fast/.test(String(t))?'1분 뒤에 다시 남길 수 있어요':'등록에 실패했어요. 잠시 후 다시 시도해주세요';})
+        .then(function(){sub.disabled=false;});
+    };
+    render(k,null);loadSeat(k).then(function(l){render(k,l);}).catch(function(){render(k,false);});
+  }
+  document.addEventListener('click',function(e){
+    var el=e.target.closest&&e.target.closest(C.grid+' .seat');
+    if(!el||el.classList.contains('hold'))return;
+    open(el.id.replace(/^S-/,''));
+  });
+  var tries=0;(function wait(){if(document.querySelector(C.grid+' .seat'))loadAll();else if(tries++<40)setTimeout(wait,250);})();
+  window.SEAT_REVIEW.refresh=loadAll;
+})();

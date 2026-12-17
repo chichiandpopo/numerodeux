@@ -260,6 +260,7 @@ P.createPattern=function(img,rep){if(img&&('width' in img)&&(!img.width||!img.he
       <span class="seat-legend-item"><span class="seat-legend-dot" style="background:#d2cec8;border:1px dashed #a39d94;"></span>판매보류석</span>
     </div>
     <div class="seat-legend" id="seatLegend"></div>
+    <div class="srv-hint" style="display:none;text-align:center;font-size:11px;color:#5a524c;margin-top:6px;">💬 좌석을 누르면 익명 시야 후기를 보고 남길 수 있어요 · <span style="color:#e0453a">●</span> 후기 있는 좌석</div>
   </div>
   <div class="bd-stats" id="catStats"></div>
   <div class="bd-total"><span class="lb">TOTAL</span><span class="n"><span id="cnt-total">0</span><span class="of" id="tot-total">/0</span></span></div>
@@ -312,6 +313,7 @@ const LINKS={
     {label:'🪑 좌석 배치도',url:''},
     {label:'𝕏 공식 트위터',url:'https://x.com/mbz_numerodeux'},
     {label:'🎁 재관람 혜택',url:'https://x.com/mbz_numerodeux/status/2118187407174783371'},
+    {label:'💺 좌석 시야 후기',url:'?view=seat'},
   ],
 };
 
@@ -487,7 +489,7 @@ function dayCls(s){
 
 /* ---------- render header links ---------- */
 function renderLinks(){
-  const mk=(arr,cls)=>arr.filter(x=>x.url).map(x=>`<a href="${x.url}" target="_blank" rel="noopener" class="${cls}">${x.label}</a>`).join('');
+  const mk=(arr,cls)=>arr.filter(x=>x.url).map(x=>`<a href="${x.url}"${x.url.startsWith('?')?'':' target="_blank" rel="noopener"'} class="${cls}">${x.label}</a>`).join('');
   document.getElementById('ticketRow').innerHTML=mk(LINKS.ticket,'ticket-btn');
   document.getElementById('infoRow').innerHTML=mk(LINKS.info,'info-btn');
 }
@@ -889,5 +891,23 @@ applyFilter();
 <script src="notices/archive.js" defer></script>
 <script src="notices/events.js" defer></script>
 <script src="notices/seat-toggle.js" defer></script>
+<style>
+body.seatview .ticket-row,body.seatview .info-row,body.seatview #np-tabs,body.seatview #np,body.seatview .section-title,body.seatview .pin-bar,
+body.seatview .filter-section,body.seatview .count-info,body.seatview .input-help,body.seatview .table-wrap,body.seatview .bottom-btns,
+body.seatview .np-seat-sw,body.seatview .bd-credit,body.seatview .bd-en,body.seatview .bd-kr,body.seatview .bd-meta,body.seatview .bd-foot,body.seatview .bd-sec,body.seatview .hero{display:none!important;}
+body.seatview #captureArea{margin-top:4px;}
+body.seatview .bd-sel,body.seatview #countingSection,body.seatview .bd-stats,body.seatview .bd-total,body.seatview #seatLegend,body.seatview .period{display:none!important;}
+body.seatview .srv-hint{display:block!important;font-size:12px!important;margin-top:10px!important;}
+.sv-top{display:none;}
+body.seatview .sv-top{display:flex;justify-content:space-between;align-items:center;max-width:720px;margin:0 auto 6px;padding:0 4px;}
+.sv-top a{font-size:12px;font-weight:700;color:#1d1712;text-decoration:none;padding:5px 12px;border:1px solid rgba(29,23,18,.35);border-radius:20px;background:rgba(255,246,214,.6);}
+.sv-top b{font-size:14px;color:#1d1712;}
+</style>
+<script>
+if(new URLSearchParams(location.search).get('view')==='seat'){document.body.classList.add('seatview');document.title='두 번째 아이 좌석 시야 후기';
+  document.body.insertAdjacentHTML('afterbegin','<div class="sv-top"><a href="./">← 정산판으로</a><b>💺 좌석 시야 후기</b><span style="width:80px"></span></div>');}
+window.SEAT_REVIEW={enabled:document.body.classList.contains('seatview'),url:'https://ipsdgagoedsvqgshdlpy.supabase.co',key:'sb_publishable_lZj4eAopO6uy7otm-EBnvA_E3zs8WxS',show:'second-child',grid:'#mapGrid',label:k=>seatDisplay(k)};
+</script>
+<script src="reviews/seat-review.js"></script>
 </body>
 </html>
