@@ -512,7 +512,7 @@ function renderLinks(){
 
 /* ---------- render filters ---------- */
 function renderFilters(){
-  let h=`<div class="filter-group"><div class="fgl">전체</div><div class="filter-row"><button class="fb2 btn-all active" onclick="resetFilter()">전체 보기</button></div></div>`;
+  let h=`<div class="filter-group"><div class="fgl">전체</div><div class="filter-row"><button class="fb2 btn-all active" onclick="resetFilter()">전체 보기</button>`+ROLES[0].groups.map((g,i)=>`<button class="fb2 btn-all btn-team" data-team="${i}" onclick="selectTeam(${i})">${i+1}차팀만</button>`).join('')+`</div></div>`;
   ROLES.forEach(r=>r.groups.forEach(g=>{
     h+=`<div class="filter-group"><div class="fgl">${g.label}</div><div class="filter-row">`+
       g.keys.map(k=>`<button class="fb2 btn-${k}" data-attr="${r.attr}" data-key="${k}" onclick="toggleFilter('${r.attr}','${k}')">${ACTOR[k]}</button>`).join('')+
@@ -829,6 +829,8 @@ function copyCast(sid){
 /* ================= FILTER ================= */
 function toggleFilter(attr,val){const arr=sel[attr];const i=arr.indexOf(val);if(i>-1)arr.splice(i,1);else arr.push(val);applyFilter();}
 function resetFilter(){ROLE_ATTRS.forEach(a=>{sel[a]=[];});applyFilter();}
+function teamOf(sl){const r=ROLES[0],a=sl[r.attr]||[];if(ROLE_ATTRS.some(x=>x!==r.attr&&(sl[x]||[]).length))return -1;return r.groups.findIndex(g=>g.keys.length===a.length&&g.keys.every(k=>a.includes(k)));}
+function selectTeam(i){const r=ROLES[0];if(teamOf(sel)===i){resetFilter();return;}ROLE_ATTRS.forEach(a=>{sel[a]=[];});sel[r.attr]=[...r.groups[i].keys];applyFilter();}
 function applyFilter(){
   const isAll=isAllEmpty(sel);
   document.querySelectorAll('.fb2').forEach(b=>{
@@ -837,12 +839,12 @@ function applyFilter(){
     if(sel[a].includes(k))b.classList.add('active');
     if(pinnedSel&&(pinnedSel[a]||[]).includes(k))b.classList.add('pinned');
   });
-  if(isAll)document.querySelector('.btn-all').classList.add('active');
+  if(isAll)document.querySelector('.btn-all').classList.add('active');{const t=teamOf(sel);document.querySelectorAll('.btn-team').forEach(b=>b.classList.toggle('active',+b.dataset.team===t));}
   const rows=document.querySelectorAll('.row[data-sid]');
   rows.forEach(r=>r.classList.toggle('hidden',!matchSel(SHOW_INFO[r.dataset.sid])));
   document.querySelectorAll('[data-noshow]').forEach(el=>el.style.display=isAll?'':'none');
   const visible=[...rows].filter(r=>!r.classList.contains('hidden')).length;
-  document.getElementById('countInfo').textContent=(isAll?'전체':selLabel(sel))+' '+visible+'회';
+  document.getElementById('countInfo').textContent=(isAll?'전체':teamOf(sel)>=0?(teamOf(sel)+1)+'차팀':selLabel(sel))+' '+visible+'회';
   updateCounting();updateCountingDim();updateMap();renderPinBar();
 }
 function renderPinBar(){
