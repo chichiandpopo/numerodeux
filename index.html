@@ -155,6 +155,8 @@ a.event-tag:hover{text-decoration:underline;}
 .seat.mk3{background:#b8790b!important;color:#fff!important;border:1px solid #875804!important;}
 .seat.mk4{background:#6b4a1a!important;color:#fff!important;border:1px solid #47300f!important;}
 .seat.mk5{background:#1c1917!important;color:#f2c230!important;border:1px solid #000!important;}
+#captureArea.cap-plain .seat:not(.hold):not(.mk1):not(.mk2):not(.mk3):not(.mk4):not(.mk5){background:#fffaf0!important;border:1px solid #d8c79e!important;color:#6e5c40!important;}
+#captureArea.cap-plain .cat-legend{display:none!important;}
 .seat-legend,.cat-legend{display:flex;flex-wrap:wrap;gap:5px 10px;justify-content:center;margin-top:10px;font-size:10px;}
 .cat-legend{font-size:9px;}
 .seat-legend-item{display:flex;align-items:center;gap:4px;color:#3d3632;}
@@ -883,7 +885,7 @@ function saveSettleImage(btn){
   const target=document.getElementById('captureArea');
   if(typeof html2canvas==='undefined'){alert('이미지 저장 기능을 불러오지 못했어요. 새로고침 후 다시 시도해주세요.');return;}
   const orig=btn.textContent;btn.disabled=true;btn.textContent='저장 중...';
-  html2canvas(target,{backgroundColor:'#e9b315',scale:Math.min(2,window.devicePixelRatio||2),useCORS:true}).then(canvas=>{
+  html2canvas(target,{backgroundColor:'#e9b315',scale:Math.min(2,window.devicePixelRatio||2),useCORS:true,onclone:d=>{const c=d.getElementById('captureArea');if(c)c.classList.add('cap-plain');}}).then(canvas=>{
     const a=document.createElement('a');const t=new Date();
     a.href=canvas.toDataURL('image/jpeg',0.92);
     a.download='두번째아이_정산판_'+t.getFullYear()+pad(t.getMonth()+1)+pad(t.getDate())+'.jpg';
