@@ -884,14 +884,14 @@ function importData(e){
 function saveSettleImage(btn){
   const target=document.getElementById('captureArea');
   if(typeof html2canvas==='undefined'){alert('이미지 저장 기능을 불러오지 못했어요. 새로고침 후 다시 시도해주세요.');return;}
-  const orig=btn.textContent;btn.disabled=true;btn.textContent='저장 중...';
-  html2canvas(target,{backgroundColor:'#e9b315',scale:Math.min(2,window.devicePixelRatio||2),useCORS:true,onclone:d=>{const c=d.getElementById('captureArea');if(c)c.classList.add('cap-plain');}}).then(canvas=>{
+  const orig=btn.textContent;btn.disabled=true;btn.textContent='저장 중...';target.classList.add('cap-plain');
+  html2canvas(target,{backgroundColor:'#e9b315',scale:Math.min(2,window.devicePixelRatio||2),useCORS:true}).then(canvas=>{
     const a=document.createElement('a');const t=new Date();
     a.href=canvas.toDataURL('image/jpeg',0.92);
     a.download='두번째아이_정산판_'+t.getFullYear()+pad(t.getMonth()+1)+pad(t.getDate())+'.jpg';
     document.body.appendChild(a);a.click();document.body.removeChild(a);
   }).catch(err=>{console.error(err);alert('이미지 저장에 실패했어요 ㅠㅠ 다시 시도해주세요.');})
-  .finally(()=>{btn.disabled=false;btn.textContent=orig;});
+  .finally(()=>{target.classList.remove('cap-plain');btn.disabled=false;btn.textContent=orig;});
 }
 
 /* ================= INIT ================= */
