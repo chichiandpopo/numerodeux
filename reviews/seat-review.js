@@ -39,6 +39,9 @@
   '#srvOv .tg button.on{background:var(--srv-ink,#1d1712);color:var(--srv-bg,#f7e6b5);border-color:transparent}'+
   '#srvOv textarea{width:100%;box-sizing:border-box;height:64px;padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,.3);background:rgba(255,255,255,.7);color:inherit;font:inherit;font-size:16px;resize:none}'+
   '#srvOv .cnt{text-align:right;font-size:11px;opacity:.6}#srvOv .sub{width:100%;margin-top:6px;padding:10px;border:none;border-radius:10px;background:var(--srv-ink,#1d1712);color:var(--srv-accent,#f2c230);font-weight:800;font-size:14px;cursor:pointer}'+
+  '.srv-cats{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 12px}.srv-cats button{display:inline-flex;align-items:center;gap:5px;padding:5px 11px 5px 5px;border-radius:999px;border:1.5px solid var(--srv-ink,#1d1712);background:rgba(255,255,255,.55);color:var(--srv-ink,#1d1712);font:inherit;font-size:12px;font-weight:800;cursor:pointer}.srv-cats button i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:var(--srv-ink,#1d1712);color:var(--srv-accent,#f2c230);font-size:11px}.srv-cats button.nb{padding-left:11px}.srv-cats button small{font-weight:600;opacity:.6;font-size:10.5px}'+
+  '#srvOv .srt{display:flex;gap:4px;margin:0 0 4px}#srvOv .srt button{padding:3px 9px;border-radius:999px;border:1px solid rgba(0,0,0,.3);background:transparent;color:inherit;font:inherit;font-size:11px;cursor:pointer}#srvOv .srt button.on{background:var(--srv-ink,#1d1712);color:var(--srv-bg,#f7e6b5);border-color:transparent}'+
+  '#srvOv .sk{display:inline-block;padding:1px 7px;margin-right:6px;border-radius:6px;background:var(--srv-ink,#1d1712);color:var(--srv-accent,#f2c230);font-weight:800;font-size:11px;cursor:pointer;opacity:1}'+
   '#srvOv .sub:disabled{opacity:.5}#srvOv .msg{font-size:12px;margin-top:6px;text-align:center}#srvOv .note{font-size:10.5px;opacity:.6;margin-top:6px;text-align:center}';
   document.head.appendChild(css);
 
@@ -104,12 +107,41 @@
     };
     render(k,null);loadSeat(k).then(function(l){render(k,l);}).catch(function(){render(k,false);});
   }
+  var CATS=C.cats||[];
+  function catOf(k){for(var i=0;i<CATS.length;i++){if(CATS[i].pre.some(function(p){return k.indexOf(p)===0;}))return CATS[i];}return null;}
+  function catLabel(k){var c=catOf(k);return (c&&c.prefix?c.prefix:'')+label(k);}
+  function openCat(c){
+    var old=document.getElementById('srvOv');if(old)old.remove();
+    var ov=document.createElement('div');ov.id='srvOv';
+    ov.innerHTML='<div class="sv" role="dialog" aria-label="구역별 후기"><div class="hd"><b>'+esc(c.name)+' 후기 모아보기</b><button class="x" aria-label="닫기">✕</button></div><div class="body"><div class="empty">불러오는 중…</div></div></div>';
+    document.body.appendChild(ov);
+    ov.onclick=function(e){if(e.target===ov)ov.remove();};ov.querySelector('.x').onclick=function(){ov.remove();};
+    var body=ov.querySelector('.body'),sort='new',list=[];
+    function draw(){
+      if(!list.length){body.innerHTML='<div class="empty">아직 이 구역 후기가 없어요.</div>';return;}
+      var rs=list.filter(function(x){return x.rating;}),avg=rs.length?rs.reduce(function(a,x){return a+x.rating;},0)/rs.length:0,seats={},tc={};
+      list.forEach(function(x){seats[x.seat]=1;(x.tags||[]).forEach(function(t){tc[t]=(tc[t]||0)+1;});});
+      var L=list.slice();if(sort==='hi')L.sort(function(a,b){return (b.rating||0)-(a.rating||0)||new Date(b.created_at)-new Date(a.created_at);});else if(sort==='lo')L.sort(function(a,b){return (a.rating||9)-(b.rating||9)||new Date(b.created_at)-new Date(a.created_at);});
+      var tk=Object.keys(tc).sort(function(a,b){return tc[b]-tc[a];});
+      body.innerHTML='<div class="sum">'+(rs.length?'<span class="avg">★ '+avg.toFixed(1)+'</span>':'')+'<span>후기 '+list.length+'개 · '+Object.keys(seats).length+'석</span></div>'+
+        (tk.length?'<div>'+tk.map(function(t){return '<span class="chip">'+esc(t)+' '+tc[t]+'</span>';}).join('')+'</div>':'')+
+        '<div class="srt" style="margin-top:8px">'+[['new','최신순'],['hi','별점 높은순'],['lo','별점 낮은순']].map(function(o){return '<button type="button" data-s="'+o[0]+'"'+(sort===o[0]?' class="on"':'')+'>'+o[1]+'</button>';}).join('')+'</div>'+
+        '<div class="list">'+L.map(function(x){return '<div class="it"><div class="m"><span class="sk" data-k="'+esc(x.seat)+'">'+esc(catLabel(x.seat))+'</span>'+(x.rating?'★'.repeat(x.rating)+' · ':'')+ago(x.created_at)+((x.tags||[]).length?' · '+x.tags.map(esc).join(', '):'')+'</div>'+(x.body?'<div class="b">'+esc(x.body)+'</div>':'')+'</div>';}).join('')+'</div>';
+      body.querySelectorAll('.srt button').forEach(function(b){b.onclick=function(){sort=b.dataset.s;draw();};});
+      body.querySelectorAll('.sk').forEach(function(b){b.onclick=function(){open(b.dataset.k);};});
+    }
+    fetch(API+'?select=seat,rating,tags,body,created_at&show=eq.'+encodeURIComponent(C.show)+'&order=created_at.desc&limit=3000',{headers:H})
+      .then(function(r){if(!r.ok)throw 0;return r.json();})
+      .then(function(rows){list=rows.filter(function(x){return catOf(x.seat)===c;});draw();})
+      .catch(function(){body.innerHTML='<div class="empty">후기를 불러오지 못했어요. 잠시 후 다시 시도해주세요.</div>';});
+  }
   document.addEventListener('click',function(e){
     var el=e.target.closest&&e.target.closest(C.grid+' .seat');
     if(!el||el.classList.contains('hold'))return;
     open(el.id.replace(/^S-/,''));
   });
-  var lg=document.querySelector(C.legend||'.srv-hint');if(lg)lg.insertAdjacentHTML('beforebegin','<div class="srv-legend"><span>시야 ★1</span><i style="background:#ff3b30"></i><i style="background:#ff8a3d"></i><i style="background:#ffd23f"></i><i style="background:#5cc9b5"></i><i style="background:#3d7bff"></i><span>★5</span></div><div id="srvTotal" class="srv-total"></div>');
+  var lg=document.querySelector(C.legend||'.srv-hint');if(lg)lg.insertAdjacentHTML('beforebegin','<div class="srv-legend"><span>시야 ★1</span><i style="background:#ff3b30"></i><i style="background:#ff8a3d"></i><i style="background:#ffd23f"></i><i style="background:#5cc9b5"></i><i style="background:#3d7bff"></i><span>★5</span></div><div id="srvTotal" class="srv-total"></div>'+(CATS.length?'<div class="srv-cats">'+CATS.map(function(c,i){return '<button type="button" data-c="'+i+'"'+(c.badge?'':' class="nb"')+'>'+(c.badge?'<i>'+esc(c.badge)+'</i>':'')+esc(c.name)+'</button>';}).join('')+'</div>':''));
+  document.querySelectorAll('.srv-cats button').forEach(function(b){b.onclick=function(){openCat(CATS[+b.dataset.c]);};});
   var tries=0;(function wait(){if(document.querySelector(C.grid+' .seat'))loadAll();else if(tries++<40)setTimeout(wait,250);})();
   window.SEAT_REVIEW.refresh=loadAll;
 })();
